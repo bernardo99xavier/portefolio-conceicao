@@ -57,13 +57,18 @@ function App() {
     }
   }, [])
 
-  // Always start at the top when the route changes
+  // Start at the top when the route changes, unless the link points at a
+  // section (e.g. /sobre#contactos, the support link on Stripe's checkout).
+  // "nearest" so a section that's already on screen doesn't move.
   useEffect(() => {
-    window.scrollTo(0, 0)
-  }, [location.pathname])
+    const target = location.hash && document.getElementById(location.hash.slice(1))
+    if (target) target.scrollIntoView({ block: "nearest" })
+    else window.scrollTo(0, 0)
+  }, [location.pathname, location.hash])
 
   useEffect(() => {
-    if (location.pathname === "/catalogo") {
+    // Start each catalogue / collection visit with no colour filter
+    if (location.pathname === "/catalogo" || location.pathname.startsWith("/colecoes/")) {
       setActiveColor(null)
     }
   }, [location.pathname])

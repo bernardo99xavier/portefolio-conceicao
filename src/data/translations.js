@@ -36,6 +36,7 @@ export const TRANSLATIONS = {
 
   // --- Catálogo ---
   "catalogo.maisEmBreve": { pt: "mais em breve...", en: "more soon..." },
+  "catalogo.indisponivel": { pt: "Temporariamente indisponível", en: "Temporarily unavailable" },
   "catalogo.meta.title": { pt: "Catálogo — Conceição", en: "Catalogue — Conceição" },
   "catalogo.meta.desc": {
     pt: "Explorar o catálogo de Conceição — malas, colares e acessórios artesanais.",
@@ -78,6 +79,11 @@ export const TRANSLATIONS = {
     pt: "De ângulos firmes e linhas assumidas, guardam o porte sóbrio do ofício — uma geometria que se carrega.",
     en: "With firm angles and assertive lines, they keep the sober bearing of the craft — a geometry you carry.",
   },
+  "colecoes.alquimias.title": { pt: "Alquimias", en: "Alchemies" },
+  "colecoes.alquimias.desc": {
+    pt: "Diversos metais ornamentam o couro e transformam-no — uma alquimia onde cada peça encontra o seu brilho próprio.",
+    en: "Assorted metals adorn the leather and transform it — an alchemy where each piece finds a shine of its own.",
+  },
 
   // --- Sobre ---
   "sobre.meta.title": { pt: "Sobre — Conceição", en: "About — Conceição" },
@@ -97,6 +103,7 @@ export const TRANSLATIONS = {
       "For almost 30 years she has taken her work to art and craft fairs, where her pieces find those who recognise them for what they truly are: made by hand, made to last, and made with conscience and authenticity.",
     ],
   },
+  "sobre.contactos": { pt: "Contactos:", en: "Contact:" },
 
   // --- Página de peça ---
   "item.type.mala": { pt: "Mala", en: "Bag" },
@@ -118,6 +125,10 @@ export const TRANSLATIONS = {
   "item.vendida": { pt: "Vendida", en: "Sold" },
   "item.sobConsulta": { pt: "Sob consulta", en: "On request" },
   "item.naoEncontrado": { pt: "Item não encontrado.", en: "Item not found." },
+  "item.indisponivel": {
+    pt: "Esta peça está temporariamente indisponível.",
+    en: "This piece is temporarily unavailable.",
+  },
   "item.meta.descSold": {
     pt: "{title} de Conceição — peça vendida.",
     en: "{title} by Conceição — piece sold.",
@@ -126,6 +137,34 @@ export const TRANSLATIONS = {
     pt: "A loja online ainda está em construção. Para adquirir a peça, entre em contacto!",
     en: "The online shop is still under construction. To purchase this piece, get in touch!",
   },
+  // Once the shop is open, for pieces without a payment link (price on request)
+  "item.overlay.contact": {
+    pt: "Para adquirir esta peça, entre em contacto!",
+    en: "To purchase this piece, get in touch!",
+  },
+  "item.portes": { pt: "Acrescem portes de envio.", en: "Shipping is added at checkout." },
+  "item.envios": { pt: "Envios e devoluções", en: "Shipping and returns" },
+
+  // --- Página de agradecimento (depois do pagamento) ---
+  "obrigado.meta.title": { pt: "Obrigada pela sua compra — Conceição", en: "Thank you for your purchase — Conceição" },
+  "obrigado.title": { pt: "Obrigada pela sua compra!", en: "Thank you for your purchase!" },
+  "obrigado.paragraphs": {
+    pt: [
+      "Vai receber por email a confirmação do pagamento. A Conceição vai preparar a sua peça com todo o cuidado e enviá-la nos próximos dias úteis; quando seguir, recebe o número de seguimento por email.",
+      "Se pagou com MB WAY, o pagamento aparece em nome de «Stripe», a plataforma de pagamentos da loja.",
+    ],
+    en: [
+      "You'll receive the payment confirmation by email. Conceição will carefully prepare your piece and post it within the next few working days; once it's on its way, you'll get the tracking number by email.",
+      "If you paid with MB WAY, the payment shows under the name “Stripe”, the shop's payment platform.",
+    ],
+  },
+  "obrigado.duvidas": { pt: "Alguma dúvida? Escreva para", en: "Any questions? Write to" },
+  "obrigado.catalogo": { pt: "Voltar ao catálogo", en: "Back to the catalogue" },
+
+  // --- Links legais ---
+  "legal.termos": { pt: "Termos e Condições", en: "Terms and Conditions" },
+  "legal.privacidade": { pt: "Privacidade", en: "Privacy" },
+  "legal.livro": { pt: "Livro de Reclamações", en: "Complaints Book" },
 
   // --- Cores ---
   "color.azul": { pt: "Azul", en: "Blue" },
@@ -137,4 +176,16 @@ export const TRANSLATIONS = {
   "color.verde": { pt: "Verde", en: "Green" },
   "color.vermelho": { pt: "Vermelho", en: "Red" },
   "color.violeta": { pt: "Violeta", en: "Violet" },
+
+  // Feminine colour forms (agree with "mala") used in piece names; English has
+  // no gender so it mirrors color.*
+  "colorf.azul": { pt: "Azul", en: "Blue" },
+  "colorf.branco": { pt: "Branca", en: "White" },
+  "colorf.castanho": { pt: "Castanha", en: "Brown" },
+  "colorf.multicor": { pt: "Multicor", en: "Multicolour" },
+  "colorf.preto": { pt: "Preta", en: "Black" },
+  "colorf.rosa": { pt: "Rosa", en: "Pink" },
+  "colorf.verde": { pt: "Verde", en: "Green" },
+  "colorf.vermelho": { pt: "Vermelha", en: "Red" },
+  "colorf.violeta": { pt: "Violeta", en: "Violet" },
 }

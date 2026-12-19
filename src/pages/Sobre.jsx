@@ -1,6 +1,8 @@
 import { Helmet } from "react-helmet-async"
 import { useState, useEffect, useRef } from "react"
 import { useLang } from "../context/LangContext"
+import { CONTACT } from "../data/contact"
+import LegalLinks from "../components/LegalLinks"
 // Picked up automatically, so adding/removing an about_*.webp never breaks the build
 const photos = Object.entries(
   import.meta.glob("../assets/img/about/about_*.webp", { eager: true, import: "default" })
@@ -55,6 +57,16 @@ export default function Sobre() {
       {t("sobre.paragraphs").map((paragraph, i) => (
         <p key={i}>{paragraph}</p>
       ))}
+
+      {/* Stripe's checkout links here as the support page (/sobre#contactos) */}
+      <div id="contactos" className="sobre-contact">
+        <p className="sobre-contact__title">{t("sobre.contactos")}</p>
+        <a href={CONTACT.instagram} target="_blank" rel="noreferrer">Instagram</a>
+        <a href={CONTACT.facebook} target="_blank" rel="noreferrer">Facebook</a>
+        <a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a>
+      </div>
+
+      <LegalLinks className="sobre-legal" />
     </div>
   )
 

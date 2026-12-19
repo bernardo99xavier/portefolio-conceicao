@@ -10,7 +10,8 @@
   --frame-bottom: 15px;
 }
 
-body::before {
+body::before,
+.home-frame {
   content: "";
   position: fixed;
   /* height follows the real visible area (--viewport-h, set from the
@@ -176,6 +177,13 @@ h1 {
 
 .page-grid--home {
   padding-top: var(--grid-gutter);
+  /* Overlay over the fixed hero: above it, opaque, and scrolled natively by the
+     browser (no script syncing, so nothing lags behind the scroll). clip-path
+     also clips fixed descendants, so the .home-frame inside it shows only where
+     the content is: the frame sits over the content but never over the video. */
+  z-index: 999;
+  background: #f3eee6;
+  clip-path: inset(0);
 }
 
 .image-full {
@@ -194,9 +202,12 @@ h1 {
   height: 280vh;
 }
 
+/* Fixed for the whole page: the hero never scrolls away; the content after it
+   (.page-grid--home) slides up over it like an overlay. */
 .hero-sticky {
-  position: sticky;
+  position: fixed;
   top: 0;
+  left: 0;
   height: 100vh;
   width: 100%;
   overflow: hidden;
@@ -610,7 +621,11 @@ h1 {
 }
 
 .collection-group {
-  grid-column: span 4;
+  grid-column: span 3; /* 4 per row (12-col grid) */
+  /* Two rows together fill the viewport height: card = (viewport minus the
+     top/bottom frame padding and the row gap) / 2. The image flexes to fill
+     whatever the text below doesn't use. */
+  height: calc((100vh - var(--frame-top) - var(--frame-bottom) - var(--grid-gutter)) / 2);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -641,7 +656,8 @@ h1 {
 .collection-group__image-wrap {
   position: relative;
   overflow: hidden;
-  aspect-ratio: 16 / 10;
+  flex: 1;
+  min-height: 0;
 }
 
 .collection-group__image-wrap img {
@@ -677,10 +693,12 @@ h1 {
   position: absolute;
   right: 16px;
   bottom: 14px;
+  font-size: clamp(11px, 0.9vw, 13px);
 }
 
+/* Sizes tuned for 4 cards per row — smaller than the old 3-per-row layout */
 .collection-group__title {
-  font-size: clamp(26px, 3.2vw, 50px);
+  font-size: clamp(20px, 2.4vw, 38px);
   font-weight: 400;
   letter-spacing: -1px;
   margin: 0;
@@ -688,10 +706,10 @@ h1 {
 }
 
 .collection-group__desc {
-  font-size: clamp(11px, 1.1vw, 15px);
-  line-height: 1.2;
+  font-size: clamp(12px, 1.05vw, 15px);
+  line-height: 1.25;
   margin: 0;
-  max-width: calc(100% - clamp(105px, 12vw, 170px));
+  max-width: calc(100% - clamp(80px, 8vw, 115px));
   opacity: 0.7;
   text-align: left;
 }
@@ -716,11 +734,40 @@ h1 {
   opacity: 0.5;
 }
 
+/* Header on a single-collection page (/colecoes/:collection): title with the
+   description beside it, dropped a little below the navbar. */
+.collection-header {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 22px;
+  margin-top: clamp(18px, 3.5vh, 44px);
+  margin-bottom: 4px;
+}
+
+.collection-header__title {
+  font-size: clamp(30px, 4vw, 56px);
+  font-weight: 400;
+  letter-spacing: -1px;
+  line-height: 1;
+  margin: 0;
+}
+
+.collection-header__desc {
+  font-size: clamp(13px, 1.05vw, 16px);
+  line-height: 1.3;
+  opacity: 0.7;
+  margin: 0;
+  max-width: 460px;
+}
+
 @media (max-width: 767px) {
   /* Drop the bottom beige frame on phones: pinning it to the visualViewport
      made it jump as the browser chrome showed/hid. Top and side frames stay,
      and the height no longer depends on --viewport-h. */
-  body::before {
+  body::before,
+  .home-frame {
     height: 100dvh;
     border-bottom: 0;
   }
@@ -736,15 +783,16 @@ h1 {
 
   /* The clamp() values in the base rules exist for the tablet range; on phones
      they would bottom out at their minimum, so pin these back to the sizes the
-     mobile layout was designed with. */
+     mobile layout was designed with. The nav is 14px, scaled down by
+     --nav-scale (set in Navbar.jsx) only when its links don't fit on one line. */
   nav {
-    font-size: 14px;
+    font-size: calc(14px * var(--nav-scale, 1));
   }
 
-  /* Match the nav links (14px). More specific than the base .nav-filter-btn
+  /* Match the nav links. More specific than the base .nav-filter-btn
      clamp rule, which comes later in the source and would otherwise win. */
   .mobile-filter-bar .nav-filter-btn {
-    font-size: 14px;
+    font-size: calc(14px * var(--nav-scale, 1));
   }
 
   .sobre-text {
@@ -762,14 +810,21 @@ h1 {
   /* Nav: links spread evenly across the bar, clearing the fixed logo */
   .nav-right {
     flex: 1;
+    min-width: 0; /* keep the available width, never grow to fit the links */
     margin-left: 82px;
     gap: 0;
   }
 
   .nav-links {
     flex: 1;
+    min-width: 0;
     justify-content: space-between;
     gap: 0;
+  }
+
+  /* never break an item (e.g. "EN | PT") onto a second line */
+  .nav-links > li {
+    white-space: nowrap;
   }
 
   /* Homepage — every image spans all columns (one per row) */
@@ -827,6 +882,13 @@ h1 {
 
   .collection-group {
     grid-column: 1 / -1;
+    height: auto; /* the viewport-fill height is a desktop 2-row thing */
+  }
+
+  /* restore the fixed image ratio (desktop lets it flex to fill the card) */
+  .collection-group__image-wrap {
+    flex: none;
+    aspect-ratio: 16 / 10;
   }
 
   /* no description on mobile, larger title */
@@ -841,6 +903,29 @@ h1 {
   /* pull the Primaveras image down a bit on mobile (overrides inline) */
   .collection-group__image-wrap img[alt="Primaveras"] {
     object-position: center 65% !important;
+  }
+
+  /* Single-collection header on mobile: closer to the navbar, more gap between
+     title and description, both a touch bigger, room before the pieces start */
+  .collection-header {
+    margin-top: 8px;
+    margin-bottom: 18px;
+    gap: 11px 22px;
+  }
+
+  .collection-header__title {
+    font-size: 34px;
+  }
+
+  /* same size as the item-page description */
+  .collection-header__desc {
+    font-size: 16px;
+  }
+
+  /* "Ver coleção" pill on the collections page — bigger on mobile */
+  .collection-group__cta {
+    font-size: 14px;
+    padding: 5px 11px;
   }
 
   /* Catálogo — fixed bottom bar (mirrors the navbar) */
@@ -911,6 +996,39 @@ h1 {
 
 .catalog-item:hover .main-img {
   opacity: 0;
+}
+
+/* Temporarily off sale: doesn't open, and a frosted band along the bottom
+   (blur fading in, masked to a gradient) carries the label. The band is
+   tinted dark so the beige text reads over light and dark bags alike. */
+.catalog-item--unavailable {
+  cursor: default;
+}
+
+.catalog-item__unavailable {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  height: 38%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0 8px clamp(10px, 1.2vw, 16px);
+  box-sizing: border-box;
+  text-align: center;
+  background: linear-gradient(to bottom, rgba(30, 26, 22, 0), rgba(30, 26, 22, 0.5));
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  -webkit-mask-image: linear-gradient(to bottom, transparent, black 65%);
+  mask-image: linear-gradient(to bottom, transparent, black 65%);
+  color: #f3eee6;
+  text-shadow: 0 0 8px rgba(0, 0, 0, 0.25);
+  font-size: clamp(10px, 0.9vw, 13px);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  pointer-events: none;
 }
 
 /* Sobre page: photos stack down the left 7-column band beside the text.
@@ -1018,13 +1136,19 @@ h1 {
   letter-spacing: -0.5px;
 }
 
+/* A link to the piece's Stripe checkout, or a button opening the contact box
+   when there's no link: both must look the same */
 .item-buy__btn {
   flex: 1 1 auto;
+  box-sizing: border-box;
   padding: clamp(9px, 1vw, 13px) clamp(12px, 1.4vw, 20px);
   border: 1px solid black;
   border-radius: 30px;
   background: black;
   color: #f3eee6;
+  font-family: inherit;
+  text-align: center;
+  text-decoration: none;
   font-size: clamp(11px, 1vw, 14px);
   letter-spacing: 1px;
   text-transform: uppercase;
@@ -1035,6 +1159,24 @@ h1 {
 .item-buy__btn:hover {
   background: transparent;
   color: black;
+}
+
+.item-buy__note {
+  margin: 12px 0 0;
+  font-size: clamp(11px, 0.95vw, 13px);
+  font-weight: 300;
+  opacity: 0.7;
+}
+
+.item-buy__note a,
+.item-buy__note a:visited {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.item-info__legal {
+  margin-top: 28px;
 }
 
 /* Sold pieces: details are placeholder copy, blurred out and non-interactive */
@@ -1188,6 +1330,160 @@ h1 {
 
 .sobre-text p:last-child {
   margin-bottom: 0;
+}
+
+/* Contacts closing the bio */
+.sobre-contact {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2em;
+  margin-top: 1.5em;
+  scroll-margin-bottom: var(--frame-bottom);
+}
+
+.sobre-text .sobre-contact__title {
+  margin: 0 0 0.2em;
+}
+
+/* Text colour in every state, so the links never turn browser blue/purple */
+.sobre-contact a,
+.sobre-contact a:visited {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  overflow-wrap: anywhere;
+  transition: opacity 0.15s ease;
+}
+
+.sobre-contact a:hover {
+  opacity: 0.6;
+}
+
+/* Terms, privacy and the complaints book: small and quiet wherever they sit */
+.legal-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4em 1.4em;
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+/* nowrap: a link never breaks inside itself */
+.legal-links a,
+.legal-links a:visited {
+  color: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+  opacity: 0.55;
+  transition: opacity 0.15s ease;
+}
+
+.legal-links a:hover {
+  opacity: 1;
+}
+
+.sobre-legal {
+  margin-top: 1.5em;
+}
+
+/* Closes the homepage, below the collections gallery: the complaints book (the
+   last link) on the left, terms and privacy on the right */
+.home-legal {
+  grid-column: 1 / -1;
+  padding: 14px 0 4px;
+}
+
+.home-legal a:last-child {
+  order: -1;
+  margin-right: auto;
+}
+
+/* Text pages (terms, privacy, thank-you): one readable column */
+.text-page {
+  grid-column: 3 / span 8;
+  padding: clamp(28px, 4vw, 64px) 0 clamp(32px, 5vw, 80px);
+  font-size: clamp(14px, 1.15vw, 16px);
+  line-height: 1.45;
+}
+
+.text-page__title {
+  font-size: clamp(26px, 3vw, 42px);
+  font-weight: 400;
+  letter-spacing: -0.5px;
+  line-height: 1.15;
+  margin-bottom: 0.4em;
+}
+
+.text-page__meta {
+  font-size: 0.85em;
+  opacity: 0.5;
+}
+
+.text-page section {
+  scroll-margin-top: calc(var(--frame-top) + 12px);
+  scroll-margin-bottom: var(--frame-bottom);
+}
+
+.text-page h2 {
+  font-size: 1.1em;
+  font-weight: 700;
+  margin: 2em 0 0.6em;
+}
+
+.text-page p {
+  margin: 0 0 0.8em;
+}
+
+.text-page ul {
+  margin: 0 0 0.8em;
+  padding-left: 1.2em;
+}
+
+.text-page li {
+  margin-bottom: 0.5em;
+}
+
+.text-page a,
+.text-page a:visited {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  overflow-wrap: anywhere;
+  transition: opacity 0.15s ease;
+}
+
+.text-page a:hover {
+  opacity: 0.6;
+}
+
+.text-page__table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.4em 0 1.2em;
+  border-top: 1px solid rgba(0, 0, 0, 0.12);
+}
+
+.text-page__table td {
+  padding: 9px 0;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.12);
+  vertical-align: top;
+}
+
+.text-page__table td:last-child {
+  padding-left: 16px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* The links' own style, not the underlined body-text one */
+.text-page .legal-links {
+  margin-top: 3em;
+}
+
+.text-page .legal-links a {
+  text-decoration: none;
 }
 
 .item-photo img {
@@ -1486,6 +1782,37 @@ h1 {
   .sobre-text p:last-child {
     margin-bottom: 0;
   }
+
+  /* the last bio paragraph already leaves 0.9em, so this tops it up to 1.5em */
+  .sobre-contact {
+    margin-top: 0.6em;
+  }
+
+  .item-buy__note {
+    font-size: 13px;
+  }
+
+  .catalog-item__unavailable {
+    font-size: 12px;
+  }
+
+  /* One line on any phone: measured in Brawler, the three links in PT (the
+     longer language) plus their two gaps take ~35em, so the text scales with
+     the screen width (minus the 15px side frames), with a little to spare.
+     Letter spacing in em so it scales along. */
+  .legal-links {
+    font-size: min(12px, calc((100vw - 30px) / 37));
+    letter-spacing: 0.04em;
+  }
+
+  .text-page {
+    grid-column: 1 / -1;
+    font-size: 16px;
+  }
+
+  .text-page__title {
+    font-size: 30px;
+  }
 }
 
 /* ---- Tablet / narrow desktop (768-1099px) ----
@@ -1501,5 +1828,9 @@ h1 {
   /* Item page: give the details panel room for the price + buy row */
   .page-grid--item {
     grid-template-columns: 6fr 6fr;
+  }
+
+  .text-page {
+    grid-column: 2 / span 10;
   }
 }

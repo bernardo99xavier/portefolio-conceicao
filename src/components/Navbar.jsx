@@ -44,6 +44,40 @@ function Navbar({ activeColor, setActiveColor, gridView, changeView }) {
     return () => mq.removeEventListener("change", handler)
   }, [])
 
+  // Mobile: the links + language switch must stay on one line. At 14px they need
+  // ~365px of screen in PT and ~400px in EN, more than small phones or in-app
+  // browsers (Instagram's, etc.) give them; there the text shrinks just enough
+  // to fit, keeping a minimum gap between items. Measured rather than hard-coded,
+  // so it holds for either language, any font fallback or system text size.
+  const linksRef = useRef(null)
+
+  useEffect(() => {
+    const root = document.documentElement
+    const mq = window.matchMedia("(max-width: 767px)")
+    const MIN_GAP = 8
+
+    const fit = () => {
+      root.style.removeProperty("--nav-scale")
+      const ul = linksRef.current
+      if (!mq.matches || !ul) return
+      const items = [...ul.children]
+      const room = ul.clientWidth - MIN_GAP * (items.length - 1)
+      let scale = 1
+      // widths follow the font size almost linearly, so a pass or two lands on it
+      for (let pass = 0; pass < 3; pass++) {
+        const used = items.reduce((w, li) => w + li.getBoundingClientRect().width, 0)
+        if (used <= room) break
+        scale *= room / used
+        root.style.setProperty("--nav-scale", scale.toFixed(4))
+      }
+    }
+
+    fit()
+    document.fonts?.ready.then(fit) // re-measure once the webfont has replaced the fallback
+    window.addEventListener("resize", fit)
+    return () => window.removeEventListener("resize", fit)
+  }, [lang])
+
   const viewOptions = isMobile ? [1, 2] : [2, 3, 4]
   const filterRef = useRef(null)
   const dropdownRef = useRef(null)
@@ -122,7 +156,8 @@ function Navbar({ activeColor, setActiveColor, gridView, changeView }) {
   const isSwatchActive = (colorId) =>
     colorId === "multi" ? activeColor === null : activeColor === colorId
 
-  const isCatalog = location.pathname === "/catalogo"
+  // The colour filter + grid controls also apply on a single-collection page
+  const isCatalog = location.pathname === "/catalogo" || location.pathname.startsWith("/colecoes/")
 
   const swatches = COLORS.map(color => (
     <div
@@ -176,7 +211,7 @@ function Navbar({ activeColor, setActiveColor, gridView, changeView }) {
         <div className="nav-right">
           {isCatalog && !isMobile && viewControls}
 
-          <ul className="nav-links">
+          <ul className="nav-links" ref={linksRef}>
             <li>
               <a href="/catalogo" onClick={(e) => { e.preventDefault(); handleNavigate("/catalogo") }}>
                 {t("nav.catalogo")}
