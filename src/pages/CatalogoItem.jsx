@@ -4,12 +4,21 @@ import { Helmet } from "react-helmet-async"
 import { catalogue } from "../data/catalogue"
 import { getItemDetails } from "../data/itemDisplay"
 import { CONTACT } from "../data/contact"
+import { PAYMENT_LINKS, PAYMENT_MODE } from "../data/paymentLinks"
 import { useLang } from "../context/LangContext"
+import { useTransition } from "../context/TransitionContext"
+import LegalLinks from "../components/LegalLinks"
+
+// Test links (Stripe sandbox) only take test cards, so a production build
+// ignores them and "Comprar" keeps opening the contact box
+const LINKS = PAYMENT_MODE === "live" || import.meta.env.DEV ? PAYMENT_LINKS : {}
+const SHOP_OPEN = Object.keys(LINKS).length > 0
 
 export default function CatalogoItem() {
   const { id } = useParams()
   const item = catalogue.find(i => i.id === id)
   const { lang, t } = useLang()
+  const { transitionTo } = useTransition()
   const [showContact, setShowContact] = useState(false)
 
   useEffect(() => {
@@ -23,12 +32,20 @@ export default function CatalogoItem() {
   }, [showContact])
 
   if (!item) return <div className="page-grid"><p>{t("item.naoEncontrado")}</p></div>
+  // Off sale for now: the grid doesn't open it, and a direct link lands here
+  if (item.unavailable) return <div className="page-grid"><p>{t("item.indisponivel")}</p></div>
 
   const details = getItemDetails(item, t)
   const pageTitle = `${details.title} — Conceição`
   const metaDesc = details.sold
     ? t("item.meta.descSold", { title: details.title })
     : details.description
+
+  // Stripe's checkout opens in the site's language; utm_content carries that
+  // language back to the thank-you page (Stripe appends it to the redirect)
+  const buyUrl = !details.sold && LINKS[item.id]
+    ? `${LINKS[item.id]}?locale=${lang === "en" ? "en-GB" : "pt"}&utm_content=${lang}`
+    : null
 
   return (
     <>
@@ -73,21 +90,34 @@ export default function CatalogoItem() {
                 <span className="item-buy__price">
                   {details.price != null ? `€${details.price}` : t("item.sobConsulta")}
                 </span>
-                <button className="item-buy__btn" onClick={() => setShowContact(true)}>
-                  {t("item.comprar")}
-                </button>
+                {buyUrl ? (
+                  <a className="item-buy__btn" href={buyUrl}>{t("item.comprar")}</a>
+                ) : (
+                  <button className="item-buy__btn" onClick={() => setShowContact(true)}>
+                    {t("item.comprar")}
+                  </button>
+                )}
               </div>
+
+              <p className="item-buy__note">
+                {t("item.portes")}{" "}
+                <a href="/termos#envio" onClick={(e) => { e.preventDefault(); transitionTo("/termos#envio") }}>
+                  {t("item.envios")}
+                </a>
+              </p>
             </div>
 
             {details.sold && <div className="item-info__sold-badge">{t("item.vendida")}</div>}
           </div>
+
+          <LegalLinks className="item-info__legal" />
         </aside>
       </div>
 
       {showContact && (
         <div className="contact-overlay" onClick={() => setShowContact(false)}>
           <div className="contact-overlay__box" onClick={e => e.stopPropagation()}>
-            <p className="contact-overlay__msg">{t("item.overlay.msg")}</p>
+            <p className="contact-overlay__msg">{t(SHOP_OPEN ? "item.overlay.contact" : "item.overlay.msg")}</p>
 
             <div className="contact-overlay__links">
               <a href={CONTACT.instagram} target="_blank" rel="noreferrer">Instagram</a>

@@ -1,3 +1,6 @@
+import { ITEM_INFO } from './itemInfo'
+import { UNAVAILABLE } from './unavailable'
+
 // Full-size photos, shown on the item page.
 const modules = import.meta.glob('../assets/img/catalogue/*.webp', { eager: true })
 // Small versions for the grid and the homepage carousel (see scripts/gen-thumbs.mjs).
@@ -27,11 +30,15 @@ for (const [path, mod] of Object.entries(thumbModules)) {
   ensure(info).thumbs[info.index] = mod.default
 }
 
-// Fall back to the full photo if a thumb hasn't been generated yet
+// Fall back to the full photo if a thumb hasn't been generated yet, and attach
+// the collection (null when the piece isn't in one) from the spreadsheet and
+// whether the piece is temporarily off sale.
 for (const item of Object.values(items)) {
   item.photos.forEach((src, i) => {
     if (!item.thumbs[i]) item.thumbs[i] = src
   })
+  item.collection = ITEM_INFO[item.id]?.collection ?? null
+  item.unavailable = UNAVAILABLE.includes(item.id)
 }
 
 export const catalogue = Object.values(items)

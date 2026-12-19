@@ -13,10 +13,12 @@ import imgPrimaveras from "../assets/img/collections/primaveras_thumbnail.webp"
 import imgChavetas from "../assets/img/collections/chavetas_thumbnail.webp"
 import imgPregas from "../assets/img/collections/pregas_thumbnail.webp"
 import imgPastas from "../assets/img/collections/pastas_thumbnail.webp"
+import imgAlquimias from "../assets/img/collections/alquimias_thumbnail.webp"
 
 // `id` is the stable React key and the translation-key stem, so switching
 // language re-renders the text without remounting the elements.
 const collections = [
+  { id: "alquimias", src: imgAlquimias },
   { id: "nervuras", src: imgNervuras },
   { id: "folhas", src: imgFolhas },
   { id: "primaveras", src: imgPrimaveras, objectPosition: "center 100%" },
@@ -98,7 +100,7 @@ export default function Colecoes() {
             <div className="collection-group__text">
               <h2 className="collection-group__title">{t(`colecoes.${id}.title`)}</h2>
               <p className="collection-group__desc" lang={lang}>{t(`colecoes.${id}.desc`)}</p>
-              <VerColecaoButton className="collection-group__cta" />
+              <VerColecaoButton collection={id} className="collection-group__cta" />
             </div>
           </div>
         ))}

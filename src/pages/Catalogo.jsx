@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useMemo } from "react"
-import { useOutletContext } from "react-router-dom"
+import { useOutletContext, useParams } from "react-router-dom"
 import { Helmet } from "react-helmet-async"
 import gsap from "gsap"
 import { Flip } from "gsap/Flip"
@@ -13,6 +13,8 @@ export default function Catalogo() {
   const { activeColor, gridView, flipCaptureRef } = useOutletContext()
   const { transitionTo } = useTransition()
   const { lang, t } = useLang()
+  // Present on /colecoes/:collection, absent on /catalogo
+  const { collection } = useParams()
   const gridRef = useRef(null)
   const flipStateRef = useRef(null)
 
@@ -74,27 +76,39 @@ export default function Catalogo() {
   const shuffled = useMemo(() => [...catalogue].sort(() => Math.random() - 0.5), [])
 
   const filtered = shuffled.filter(item => {
+    if (collection && item.collection !== collection) return false
     if (activeColor && item.color !== activeColor) return false
     return true
   })
+
+  const pageTitle = collection
+    ? `${t(`colecoes.${collection}.title`)} — Conceição`
+    : t("catalogo.meta.title")
 
   return (
     <>
       <Helmet>
         <html lang={lang} />
-        <title>{t("catalogo.meta.title")}</title>
-        <meta name="description" content={t("catalogo.meta.desc")} />
-        <meta property="og:title" content={t("catalogo.meta.title")} />
+        <title>{pageTitle}</title>
+        <meta name="description" content={collection ? t(`colecoes.${collection}.desc`) : t("catalogo.meta.desc")} />
+        <meta property="og:title" content={pageTitle} />
         <meta property="og:type" content="website" />
       </Helmet>
 
       <div className={`page-grid catalog-grid--${gridView}`} ref={gridRef}>
+        {collection && (
+          <div className="collection-header">
+            <h1 className="collection-header__title">{t(`colecoes.${collection}.title`)}</h1>
+            <p className="collection-header__desc" lang={lang}>{t(`colecoes.${collection}.desc`)}</p>
+          </div>
+        )}
         {filtered.map(item => (
           <div
             key={item.id}
-            className="catalog-item"
-            onClick={() => transitionTo(`/catalogo/${item.id}`)}
-            onPointerEnter={() => prefetchItem(item)}
+            className={`catalog-item${item.unavailable ? " catalog-item--unavailable" : ""}`}
+            // Pieces temporarily off sale show in the grid but don't open
+            onClick={item.unavailable ? undefined : () => transitionTo(`/catalogo/${item.id}`)}
+            onPointerEnter={item.unavailable ? undefined : () => prefetchItem(item)}
           >
             <img
               className="main-img"
@@ -113,10 +127,13 @@ export default function Catalogo() {
                    undecoded bitmap paints white for a frame (see ornaments) */
               />
             )}
+            {item.unavailable && (
+              <span className="catalog-item__unavailable">{t("catalogo.indisponivel")}</span>
+            )}
           </div>
         ))}
 
-        <div className="catalog-more">{t("catalogo.maisEmBreve")}</div>
+        {!collection && <div className="catalog-more">{t("catalogo.maisEmBreve")}</div>}
       </div>
     </>
   )

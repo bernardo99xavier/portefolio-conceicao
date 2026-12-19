@@ -4,6 +4,7 @@ import gsap from "gsap"
 import { ScrollTrigger } from "gsap/ScrollTrigger"
 import { NAV_LOGO_LEFT, NAV_LOGO_TOP } from "../App"
 import VerColecaoButton from "../components/VerColecaoButton"
+import LegalLinks from "../components/LegalLinks"
 import { useTransition } from "../context/TransitionContext"
 import { useLang } from "../context/LangContext"
 import { catalogue } from "../data/catalogue"
@@ -42,6 +43,7 @@ import imgPrimaveras from "../assets/img/collections/primaveras_thumbnail.webp"
 import imgChavetas from "../assets/img/collections/chavetas_thumbnail.webp"
 import imgPregas from "../assets/img/collections/pregas_thumbnail.webp"
 import imgPastas from "../assets/img/collections/pastas_thumbnail.webp"
+import imgAlquimias from "../assets/img/collections/alquimias_thumbnail.webp"
 
 // Ornament photos (hp_o*) for the swapping slideshow
 const ornamentImages = Object.values(
@@ -194,7 +196,7 @@ export default function Home() {
       }
     )
 
-    // Cor: só muda quando o vídeo está quase fora do ecrã
+    // Cor: só muda quando o conteúdo já quase cobre o vídeo
     // (mobile turns a bit later so it doesn't happen too soon)
     const filterTween = gsap.fromTo(logo,
       { filter: "brightness(0) invert(1)" },
@@ -267,6 +269,34 @@ export default function Home() {
     }
   }, [])
 
+  // Overlay: the hero is position:fixed and the content scrolls up over it (pure
+  // CSS, see .page-grid--home). Once the content has fully covered it, the hero
+  // is hidden and its video paused. The 150px margin keeps this script's slight
+  // lag behind the scroll from ever revealing a hidden hero.
+  useEffect(() => {
+    const hero = document.querySelector(".hero-sticky")
+    const content = document.querySelector(".page-grid--home")
+    let covered = false
+
+    const update = () => {
+      const nowCovered = content.getBoundingClientRect().top < -150
+      if (nowCovered === covered) return
+      covered = nowCovered
+      hero.style.visibility = covered ? "hidden" : ""
+      const video = heroVideoRef.current
+      if (covered) video?.pause()
+      else if (video?.currentSrc) video.play().catch(() => {})
+    }
+
+    update()
+    window.addEventListener("scroll", update, { passive: true })
+    window.addEventListener("resize", update)
+    return () => {
+      window.removeEventListener("scroll", update)
+      window.removeEventListener("resize", update)
+    }
+  }, [])
+
   // Tagline: aparece mais cedo, ainda a overlap com o logo (S≈42vh → S≈98vh = 12% → 28% de 350vh)
   useEffect(() => {
     const el = taglineRef.current
@@ -294,8 +324,9 @@ export default function Home() {
   }, [])
 
   // Mala strip: first photo (+ id) of every bag from the catalogue
+  // Pieces temporarily off sale are left out: their page can't be opened
   const malaItems = catalogue
-    .filter(item => item.code.startsWith("M") && item.thumbs[0])
+    .filter(item => item.code.startsWith("M") && item.thumbs[0] && !item.unavailable)
     .map(item => ({ id: item.id, src: item.thumbs[0] }))
   const malaPool = [...malaItems, ...malaItems]
   const malaTrackRef = useRef(null)
@@ -344,12 +375,13 @@ export default function Home() {
   }, [])
 
   const collectionImages = [
-    { src: imgNervuras, title: t("colecoes.nervuras.title") },
-    { src: imgFolhas, title: t("colecoes.folhas.title") },
-    { src: imgPrimaveras, title: t("colecoes.primaveras.title") },
-    { src: imgChavetas, title: t("colecoes.chavetas.title") },
-    { src: imgPregas, title: t("colecoes.pregas.title") },
-    { src: imgPastas, title: t("colecoes.pastas.title") },
+    { id: "alquimias", src: imgAlquimias, title: t("colecoes.alquimias.title") },
+    { id: "nervuras", src: imgNervuras, title: t("colecoes.nervuras.title") },
+    { id: "folhas", src: imgFolhas, title: t("colecoes.folhas.title") },
+    { id: "primaveras", src: imgPrimaveras, title: t("colecoes.primaveras.title") },
+    { id: "chavetas", src: imgChavetas, title: t("colecoes.chavetas.title") },
+    { id: "pregas", src: imgPregas, title: t("colecoes.pregas.title") },
+    { id: "pastas", src: imgPastas, title: t("colecoes.pastas.title") },
   ]
 
   // Gallery — duplicated pool so the strip can slide and loop seamlessly
@@ -428,6 +460,8 @@ export default function Home() {
       </div>
 
       <div className="page-grid page-grid--home">
+        {/* Copy of the page frame (body::before), clipped to this overlay */}
+        <div className="home-frame" aria-hidden="true" />
 
         <div className="story-section">
           <div className="story-section__video-wrap">
@@ -505,13 +539,13 @@ export default function Home() {
           </button>
 
           <div className="collections-gallery__track" ref={galleryTrackRef}>
-            {galleryPool.map(({ src, title }, i) => (
+            {galleryPool.map(({ id, src, title }, i) => (
               <div key={`slot-${i}`} className="image-block image-block--collection">
                 <img src={src} loading="lazy" decoding="async" />
                 <div className="image-caption">
                   <div className="image-caption__text">
                     <span className="image-caption__title">{title}</span>
-                    <VerColecaoButton />
+                    <VerColecaoButton collection={id} />
                   </div>
                 </div>
               </div>
@@ -528,6 +562,8 @@ export default function Home() {
             </svg>
           </button>
         </div>
+
+        <LegalLinks className="home-legal" />
       </div>
     </>
   )
